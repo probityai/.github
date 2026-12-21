@@ -7,7 +7,7 @@
 For platform, security and audit teams who receive a claim about an agent run and need a decision they can replay offline.
 
 ```sh
-pip install probityai==0.1.1
+pip install probityai==0.1.2
 samples="$(python -c 'import importlib.resources as r; print(r.files("probity_verify") / "samples")')"
 probityai verify "$samples/case.json" --policy "$samples/policy-june.json"
 ```
@@ -23,7 +23,7 @@ Reason: selected_span_missing_from_record
 
 | Verb | What it does | Install |
 | --- | --- | --- |
-| `probityai verify` | decide a claim against pinned evidence or a DSSE envelope | `pip install probityai==0.1.1` |
+| `probityai verify` | decide a claim against pinned evidence or a DSSE envelope | `pip install probityai==0.1.2` |
 | `uvx agent-evidence-vectors` | test any verifier against the public conformance corpus | `uvx agent-evidence-vectors==0.41.0` |
 | `ratchet` | turn an observed agent failure into a guard proven by replay | `pip install probity-ratchet==0.4.0` |
 
