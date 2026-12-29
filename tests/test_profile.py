@@ -21,9 +21,9 @@ class ProfileControls(unittest.TestCase):
         ]}
         self.rows = [f"| {item['task']} | [{item['display_name']}]({item['docs_url']}) |"
                      for item in self.catalog["components"]]
-        self.front_door = "\n".join(f"[{name}](https://probityai.github.io/agent-evidence-atlas/{name})"
+        self.front_door = "\n".join(f"[{name}](https://probityai.org/agent-evidence-atlas/{name})"
                                      for name in ("start.html", "start.md", "llms.txt", "lab.html"))
-        self.install = "```bash\nuvx agent-evidence-vectors==0.18.0\n```"
+        self.install = "```bash\nuvx agent-evidence-vectors\n```"
         self.text = self.install + "\n" + "\n".join(self.rows) + "\n" + self.front_door
 
     def test_complete_profile(self):
@@ -37,13 +37,25 @@ class ProfileControls(unittest.TestCase):
         self.assertEqual(len(CHECK.validate_profile(text, catalog)), 13)
 
     def test_probityai_install_opens_the_profile(self):
-        text = self.text.replace(self.install, "```sh\npip install probityai==0.1.0\nprobityai verify case.json\n```")
+        text = self.text.replace(self.install, "```sh\npip install probityai\nprobityai verify case.json\n```")
         self.assertEqual(len(CHECK.validate_profile(text, self.catalog)), 12)
 
-    def test_unpinned_install_refuses(self):
-        for install in ("```sh\npip install probityai\n```", "```sh\nuvx agent-evidence-vectors\n```"):
-            with self.subTest(install=install), self.assertRaises(ValueError):
+    def test_versioned_install_refuses(self):
+        for install in ("```sh\npip install probityai==0.1.0\n```", "```sh\nuvx agent-evidence-vectors==0.18.0\n```"):
+            with self.subTest(install=install), self.assertRaisesRegex(
+                ValueError, "^The first code block must start with a versionless install of probityai or agent-evidence-vectors$"
+            ):
                 CHECK.validate_profile(self.text.replace(self.install, install), self.catalog)
+
+    def test_earlier_example_cannot_hide_a_bad_first_install(self):
+        prefix = "```sh\npip install probityai==0.1.0\n```\n"
+        with self.assertRaisesRegex(ValueError, "^The first code block must start with a versionless install"):
+            CHECK.validate_profile(prefix + self.text, self.catalog)
+
+    def test_legacy_discovery_host_does_not_replace_canonical_links(self):
+        stale = self.text.replace("https://probityai.org/", "https://probityai.github.io/")
+        with self.assertRaisesRegex(ValueError, "^The public discovery link is missing: start[.]html$"):
+            CHECK.validate_profile(stale, self.catalog)
 
     def test_stale_pins_are_listed(self):
         text = "pip install probityai==0.1.0 and probity-ratchet==0.1.2 and agent-evidence-vectors==0.26.0"
@@ -86,11 +98,13 @@ class ProfileControls(unittest.TestCase):
             with self.subTest(surface=name), self.assertRaises(ValueError):
                 CHECK.validate_profile(self.text.replace(name, "missing"), self.catalog)
 
-    def test_pinned_install_required(self):
-        for install in ("", "```bash\nuvx agent-evidence-vectors\n```",
+    def test_supported_install_required(self):
+        for install in ("", "```bash\nuvx other-package\n```",
                         "```bash\nuvx agent-evidence-vectors==latest\n```",
                         "```bash\npip install agent-evidence-vectors\n```"):
-            with self.subTest(install=install), self.assertRaises(ValueError):
+            with self.subTest(install=install), self.assertRaisesRegex(
+                ValueError, "^The first code block must start with a versionless install of probityai or agent-evidence-vectors$"
+            ):
                 CHECK.validate_profile(self.text.replace(self.install, install), self.catalog)
 
     def test_badge_host_is_allowed(self):
@@ -111,7 +125,7 @@ class ProfileControls(unittest.TestCase):
     def test_only_exact_source_urls_map_to_raw_bytes(self):
         source = self.catalog["components"][0]["docs_url"]
         self.assertEqual(CHECK.readback_target(source), source.replace("github.com/", "raw.githubusercontent.com/").replace("/blob/", "/"))
-        for url in (source.replace("a" * 40, "main"), "https://probityai.github.io/agent-evidence-atlas/start.md"):
+        for url in (source.replace("a" * 40, "main"), "https://probityai.org/agent-evidence-atlas/start.md"):
             self.assertEqual(CHECK.readback_target(url), url)
 
     def test_monorepo_directory_readmes_map_to_raw_bytes(self):
