@@ -18,9 +18,9 @@ CATALOG_SHA256 = "223bc7f454d04af42180eae2a237d2623daf1f23e6901177fbef1f4432f8ef
 # Every `](target)`, so the outer link of a badge (`[![alt](image)](target)`) is read as well as its image.
 LINK = re.compile(r"\]\(([^\s)]+)\)")
 ROW = re.compile(r"^\| ([^|]+) \| \[([^\]]+)\]\(([^\s)]+)\) \|$", re.MULTILINE)
-HOSTS = {"github.com", "raw.githubusercontent.com", "probityai.github.io", "img.shields.io", "pypi.org"}
-# The page opens with one pinned install: the probityai command or the vectors corpus.
-INSTALL = re.compile(r"^```(?:bash|sh)\n(?:pip install probityai|uvx agent-evidence-vectors)==\d+\.\d+\.\d+\n", re.MULTILINE)
+HOSTS = {"github.com", "raw.githubusercontent.com", "probityai.github.io", "probityai.org", "img.shields.io", "pypi.org"}
+# The first example uses the current release. The separate version list stays checked.
+INSTALL = re.compile(r"(?:bash|sh)\n(?:pip install probityai|uvx agent-evidence-vectors)\n")
 # Every `name==X.Y.Z` pin in the page is held to the newest release on PyPI.
 PIN = re.compile(r"\b([a-z][a-z0-9-]*)==(\d+\.\d+\.\d+)\b")
 
@@ -84,10 +84,10 @@ def validate_profile(text: str, catalog: dict) -> list[str]:
         parts = urlsplit(url)
         if parts.scheme != "https" or parts.hostname not in HOSTS or parts.username or parts.password:
             raise ValueError(f"Unapproved public link: {url}")
-    if not INSTALL.search(text):
-        raise ValueError("The profile must open with one pinned install of probityai or agent-evidence-vectors")
+    if not INSTALL.match(text.partition("```")[2]):
+        raise ValueError("The first code block must start with a versionless install of probityai or agent-evidence-vectors")
     for surface in ("start.html", "start.md", "llms.txt", "lab.html"):
-        if f"https://probityai.github.io/agent-evidence-atlas/{surface}" not in links:
+        if f"https://probityai.org/agent-evidence-atlas/{surface}" not in links:
             raise ValueError(f"The public discovery link is missing: {surface}")
     return sorted(set(links))
 
