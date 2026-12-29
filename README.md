@@ -1,2 +1,2 @@
 # .github
-Public profile and shared navigation for Probity's open source agent evidence tools.
+Public profile and shared navigation for the probityai open source tools for AI agents.
