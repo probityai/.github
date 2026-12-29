@@ -24,9 +24,11 @@ Decision: contradicted
 Reason: selected_span_missing_from_record
 ```
 
-The fifth passage is missing. To see a supported claim, try `case-complete.json` with `policy-complete.json`. Both verdicts exit 0. In CI, read the `decision` field with `--json`.
+The second passage is cut off in the report, so the claim is contradicted. To see a supported claim, try `case-complete.json` with `policy-complete.json`. Both verdicts exit 0. In CI, read the `decision` field with `--json`.
 
 **Status** · The [Python CLI](https://pypi.org/project/probityai/) is in alpha. Current releases include `probityai==0.1.2`, `agent-evidence-vectors==0.41.0` and `probity-ratchet==0.4.0`.
+
+[Browse all tools by task and language](https://probityai.org/tools/).
 
 <a name="three-verbs"></a>
 
