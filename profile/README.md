@@ -39,7 +39,7 @@ Reason: selected_span_missing_from_record
 
 The second passage is cut off in the report, so the claim is contradicted. To see a supported claim, try `case-complete.json` with `policy-complete.json`. Both verdicts exit 0. In CI, read the `decision` field with `--json`.
 
-**Status** · The [Python CLI](https://pypi.org/project/probityai/) is in alpha. Current releases include `probityai==0.1.2`, `agent-evidence-vectors==0.41.0` and `probity-ratchet==0.4.0`.
+**Status** · The [Python CLI](https://pypi.org/project/probityai/) is in alpha. Current releases include `probityai==0.1.3`, `agent-evidence-vectors==0.41.0` and `probity-ratchet==0.4.0`.
 
 <a name="three-verbs"></a>
 
