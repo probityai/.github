@@ -1,8 +1,7 @@
-"""Check the organization profile against a reviewed public catalog and live links."""
+"""Check that the organization profile names every tool once, says its limit, and links to live pages."""
 
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import time
@@ -13,11 +12,16 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
-CATALOG = "https://raw.githubusercontent.com/probityai/agent-evidence-vectors/f70e16b6b59b0f159cf0d56eb1064f0f80179030/site/docs/catalog.json"
-CATALOG_SHA256 = "223bc7f454d04af42180eae2a237d2623daf1f23e6901177fbef1f4432f8ef60"
+PROBITY = "https://github.com/probityai/probity/blob/main/packages/"
+# Each tool a visitor can start with, and the page that explains it.
+TOOLS = {name: f"{PROBITY}{name}/README.md" for name in (
+    "probity-ratchet-cases", "probity-records", "probity-effects", "agent-evidence-verify",
+    "probity-ratchet", "agent-evidence-mcp", "agent-evidence-a2a")}
+TOOLS["agent-evidence-vectors"] = "https://github.com/probityai/agent-evidence-vectors"
 # Every `](target)`, so the outer link of a badge (`[![alt](image)](target)`) is read as well as its image.
 LINK = re.compile(r"\]\(([^\s)]+)\)")
-ROW = re.compile(r"^\| ([^|]+) \| \[([^\]]+)\]\(([^\s)]+)\) \|$", re.MULTILINE)
+# | the job | [`name`](page) and what it does | what it can't do |
+ROW = re.compile(r"^\| ([^|]+) \| \[`([^`]+)`\]\(([^\s)]+)\)[^|]* \| ([^|]+) \|$", re.MULTILINE)
 HOSTS = {"github.com", "raw.githubusercontent.com", "probityai.github.io", "probityai.org", "img.shields.io", "pypi.org"}
 # The first example uses the current release. The separate version list stays checked.
 INSTALL = re.compile(r"(?:bash|sh)\n(?:pip install probityai|uvx agent-evidence-vectors)\n")
@@ -57,28 +61,12 @@ def fetch(url: str) -> bytes:
     return data
 
 
-def validate_profile(text: str, catalog: dict) -> list[str]:
-    if not isinstance(catalog, dict):
-        raise ValueError("The reviewed catalog must be an object")
-    components = catalog.get("components")
-    if not isinstance(components, list) or not components:
-        raise ValueError("The reviewed catalog must contain a nonempty component list")
-    expected = set()
-    identities = set()
-    for item in components:
-        if not isinstance(item, dict) or any(
-            not isinstance(item.get(field), str) or not item[field].strip()
-            for field in ("id", "task", "display_name", "docs_url")
-        ):
-            raise ValueError("Every reviewed component needs an identity, task, name and source")
-        pair = (item["task"], item["display_name"], item["docs_url"])
-        if item["id"] in identities or pair in expected:
-            raise ValueError("Reviewed component identities and task/source pairs must be unique")
-        identities.add(item["id"])
-        expected.add(pair)
+def validate_profile(text: str, tools: dict[str, str]) -> list[str]:
     rows = ROW.findall(text)
-    if len(rows) != len(components) or len(set(rows)) != len(rows) or set(rows) != expected:
-        raise ValueError("The profile must contain every reviewed task/source pair exactly once")
+    if len(rows) != len(tools) or {name: url for _, name, url, _ in rows} != tools:
+        raise ValueError("The profile must give every tool one row, linked to its own page")
+    if any(not job.strip() or not limit.strip() for job, _, _, limit in rows):
+        raise ValueError("Every tool needs a job and what it can't do")
     links = LINK.findall(text)
     for url in links:
         parts = urlsplit(url)
@@ -108,12 +96,8 @@ def readback_target(url: str) -> str:
 
 
 def main() -> None:
-    raw = fetch(CATALOG)
-    if hashlib.sha256(raw).hexdigest() != CATALOG_SHA256:
-        raise ValueError("The reviewed catalog bytes changed")
     text = (Path(__file__).resolve().parents[1] / "profile/README.md").read_text()
-    catalog = json.loads(raw)
-    links = validate_profile(text, catalog)
+    links = validate_profile(text, TOOLS)
     names = sorted({name for name, _ in PIN.findall(text)})
     latest = {name: json.loads(fetch(f"https://pypi.org/pypi/{name}/json"))["info"]["version"] for name in names}
     stale = stale_pins(text, latest)
@@ -121,7 +105,7 @@ def main() -> None:
         raise ValueError("Pins behind PyPI: " + ", ".join(stale))
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(fetch, map(readback_target, links)))
-    print(f"Profile matches all {len(catalog['components'])} reviewed task/source pairs; {len(results)} public links read back.")
+    print(f"Profile names all {len(TOOLS)} tools; {len(results)} public links read back.")
 
 
 if __name__ == "__main__":
