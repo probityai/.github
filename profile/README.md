@@ -41,6 +41,8 @@ The second passage is cut off in the report, so the claim is contradicted. To se
 
 **Status** · The [Python CLI](https://pypi.org/project/probityai/) is in alpha. Current releases include `probityai==0.1.3`, `agent-evidence-vectors==0.41.0` and `probity-ratchet==0.4.0`.
 
+[Browse all tools by task and language](https://probityai.org/tools/).
+
 <a name="three-verbs"></a>
 
 ## More
